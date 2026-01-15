@@ -1,0 +1,139 @@
+<mujoco model="robot_vacuum">
+    <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
+
+    <option timestep="0.01" gravity="0 0 -9.81">
+        <flag contact="enable"/>
+    </option>
+
+    <asset>
+        <texture name="floor_texture" type="2d" builtin="checker" width="512" height="512" rgb1="0.2 0.2 0.2" rgb2="0.3 0.3 0.3"/>
+        <material name="floor_material" texture="floor_texture" texrepeat="10 10" reflectance="0.1"/>
+        <material name="robot_material" rgba="0.2 0.2 0.2 1"/>
+        <material name="wheel_material" rgba="0.1 0.1 0.1 1"/>
+        <material name="brush_material" rgba="0.4 0.4 0.4 1"/>
+        <material name="wall_material" rgba="0.9 0.9 0.85 1"/>
+        <material name="handle_material" rgba="0.6 0.6 0.6 1"/>
+    </asset>
+
+    <worldbody>
+        <!-- 地板 -->
+        <geom name="floor" type="plane" size="5 5 0.1" material="floor_material" condim="3" friction="1 0.005 0.0001"/>
+
+        <!-- 房间墙壁 (3m x 4m的小房间) -->
+        <!-- 北墙 -->
+        <geom name="wall_north" type="box" size="2.0 0.05 0.3" pos="0 1.5 0.3" material="wall_material"/>
+        <!-- 南墙 -->
+        <geom name="wall_south" type="box" size="2.0 0.05 0.3" pos="0 -1.5 0.3" material="wall_material"/>
+        <!-- 东墙 -->
+        <geom name="wall_east" type="box" size="0.05 1.5 0.3" pos="2.0 0 0.3" material="wall_material"/>
+        <!-- 西墙 -->
+        <geom name="wall_west" type="box" size="0.05 1.5 0.3" pos="-2.0 0 0.3" material="wall_material"/>
+
+        <!-- 光源 -->
+        <light directional="true" diffuse="0.6 0.6 0.6" specular="0.3 0.3 0.3" pos="0 0 4" dir="0 0 -1"/>
+
+        <!-- 扫地机器人主体 -->
+        <body name="robot_body" pos="0 0 0.05">
+            <!-- 主体圆盘 -->
+            <geom name="body" type="cylinder" size="0.175 0.045" material="robot_material" mass="3.0"/>
+
+            <!-- 碰撞传感器保护圈 -->
+            <geom name="bumper" type="cylinder" size="0.180 0.005" pos="0 0 0.04" rgba="0.3 0.3 0.3 0.5" mass="0.1"/>
+
+            <!-- 顶部传感器盖 -->
+            <geom name="sensor_cover" type="cylinder" size="0.05 0.015" pos="0 0 0.055" rgba="0.1 0.1 0.1 1" mass="0.1"/>
+
+            <freejoint name="robot_free_joint"/>
+
+            <!-- 左轮 -->
+            <body name="left_wheel" pos="0 0.13 -0.025">
+                <joint name="left_wheel_joint" type="hinge" axis="0 1 0" limited="false" damping="0.1"/>
+                <geom name="left_wheel" type="cylinder" size="0.03 0.01" rgba="0.1 0.1 0.1 1" mass="0.2" friction="1.5 0.01 0.01"/>
+            </body>
+
+            <!-- 右轮 -->
+            <body name="right_wheel" pos="0 -0.13 -0.025">
+                <joint name="right_wheel_joint" type="hinge" axis="0 1 0" limited="false" damping="0.1"/>
+                <geom name="right_wheel" type="cylinder" size="0.03 0.01" rgba="0.1 0.1 0.1 1" mass="0.2" friction="1.5 0.01 0.01"/>
+            </body>
+
+            <!-- 前万向轮 -->
+            <body name="front_caster" pos="0.12 0 -0.04">
+                <joint name="caster_joint" type="ball" damping="0.01"/>
+                <geom name="caster_ball" type="sphere" size="0.015" rgba="0.3 0.3 0.3 1" mass="0.05" friction="0.1 0.005 0.0001"/>
+            </body>
+
+            <!-- 主刷（中间滚刷）-->
+            <body name="main_brush" pos="0 0 -0.035">
+                <joint name="main_brush_joint" type="hinge" axis="1 0 0" limited="false" damping="0.05"/>
+                <geom name="brush_cylinder" type="cylinder" size="0.015 0.08" rgba="0.4 0.6 0.4 1" mass="0.1" friction="0.8 0.01 0.01"/>
+                <!-- 刷毛效果 -->
+                <geom name="bristle1" type="box" size="0.02 0.08 0.005" pos="0.02 0 0" rgba="0.3 0.5 0.3 0.7" mass="0.02"/>
+                <geom name="bristle2" type="box" size="0.02 0.08 0.005" pos="-0.02 0 0" rgba="0.3 0.5 0.3 0.7" mass="0.02"/>
+            </body>
+
+            <!-- 左侧边刷 -->
+            <body name="left_side_brush" pos="-0.15 0.1 -0.04">
+                <joint name="left_brush_joint" type="hinge" axis="0 0 1" limited="false" damping="0.02"/>
+                <geom name="left_brush_arm1" type="capsule" fromto="0 0 0 0.04 0.02 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="left_brush_arm2" type="capsule" fromto="0 0 0 0.02 0.04 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="left_brush_arm3" type="capsule" fromto="0 0 0 -0.02 0.04 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="left_brush_center" type="cylinder" size="0.008 0.003" rgba="0.5 0.5 0.5 1" mass="0.01"/>
+            </body>
+
+            <!-- 右侧边刷 -->
+            <body name="right_side_brush" pos="-0.15 -0.1 -0.04">
+                <joint name="right_brush_joint" type="hinge" axis="0 0 1" limited="false" damping="0.02"/>
+                <geom name="right_brush_arm1" type="capsule" fromto="0 0 0 0.04 0.02 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="right_brush_arm2" type="capsule" fromto="0 0 0 0.02 0.04 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="right_brush_arm3" type="capsule" fromto="0 0 0 -0.02 0.04 0" size="0.003" rgba="0.6 0.4 0.2 1" mass="0.01"/>
+                <geom name="right_brush_center" type="cylinder" size="0.008 0.003" rgba="0.5 0.5 0.5 1" mass="0.01"/>
+            </body>
+
+            <!-- 传感器位置标记 -->
+            <site name="bumper_site" pos="0.18 0 0.04" size="0.01" rgba="1 0 0 0.3"/>
+        </body>
+
+        <!-- 房间内的障碍物 -->
+        <body name="obstacle1" pos="0.8 0.6 0.05">
+            <geom name="box1" type="box" size="0.1 0.1 0.05" rgba="0.8 0.4 0.2 1" mass="1.0"/>
+        </body>
+
+        <body name="obstacle2" pos="-0.7 -0.5 0.075">
+            <geom name="cylinder1" type="cylinder" size="0.08 0.075" rgba="0.3 0.6 0.8 1" mass="1.5"/>
+        </body>
+
+        <!-- 沙发（作为家具障碍） -->
+        <body name="sofa" pos="1.2 -1.0 0.15">
+            <geom name="sofa_base" type="box" size="0.4 0.3 0.15" rgba="0.6 0.5 0.4 1" mass="10.0"/>
+        </body>
+    </worldbody>
+
+    <actuator>
+        <!-- 左右轮驱动电机 -->
+        <motor name="left_motor" joint="left_wheel_joint" gear="100" ctrllimited="true" ctrlrange="-1 1"/>
+        <motor name="right_motor" joint="right_wheel_joint" gear="100" ctrllimited="true" ctrlrange="-1 1"/>
+
+        <!-- 主刷电机 -->
+        <motor name="main_brush_motor" joint="main_brush_joint" gear="50" ctrllimited="true" ctrlrange="-1 1"/>
+
+        <!-- 边刷电机 -->
+        <motor name="left_brush_motor" joint="left_brush_joint" gear="30" ctrllimited="true" ctrlrange="-1 1"/>
+        <motor name="right_brush_motor" joint="right_brush_joint" gear="30" ctrllimited="true" ctrlrange="-1 1"/>
+    </actuator>
+
+    <sensor>
+        <!-- 位置和速度传感器 -->
+        <framepos name="robot_position" objtype="body" objname="robot_body"/>
+        <framelinvel name="robot_velocity" objtype="body" objname="robot_body"/>
+        <frameangvel name="robot_angular_vel" objtype="body" objname="robot_body"/>
+
+        <!-- 碰撞传感器 -->
+        <touch name="bumper_sensor" site="bumper_site"/>
+
+        <!-- 轮子转速传感器 -->
+        <jointvel name="left_wheel_vel" joint="left_wheel_joint"/>
+        <jointvel name="right_wheel_vel" joint="right_wheel_joint"/>
+    </sensor>
+
+</mujoco>
